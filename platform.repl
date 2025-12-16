@@ -1,0 +1,6 @@
+// platform.repl
+using "platforms/cpus/versatile.repl"
+
+// We only define the custom GPIO. RAM is already handled by the line above.
+gpio_special: Memory.MappedMemory @ sysbus 0x50000000
+    size: 0x1000

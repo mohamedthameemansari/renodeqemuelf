@@ -1,0 +1,30 @@
+:name: ARM9_GDB_Debug
+
+# 1. Create Machine
+mach create
+machine LoadPlatformDescription @platforms/boards/versatile.repl
+
+# 2. CLEAR THE CONFLICT (Remove PCI)
+sysbus Unregister pci
+
+# 3. Add Custom LED Memory
+machine LoadPlatformDescriptionFromString "gpio_special: Memory.MappedMemory @ sysbus 0x50000000 { size: 0x1000 }"
+
+# 4. Open Visual Window & Enable UART
+showAnalyzer sysbus.uart0
+sysbus WriteDoubleWord 0x101f1030 0x301
+
+# 5. Visual Hook
+sysbus AddWatchpointHook 0x50000000 DoubleWord Write "self.WriteByte(0x101f1000, 0x0D); self.WriteByte(0x101f1000, 0x0A); self.WriteByte(0x101f1000, 0x4C); self.WriteByte(0x101f1000, 0x45); self.WriteByte(0x101f1000, 0x44); self.WriteByte(0x101f1000, 0x20); self.WriteByte(0x101f1000, 0x4F if value == 1 else 0x4F); self.WriteByte(0x101f1000, 0x4E if value == 1 else 0x46); self.WriteByte(0x101f1000, 0x46 if value == 0 else 0x20);"
+
+# 6. Load Firmware
+sysbus LoadELF @final.elf
+
+# 7. START GDB SERVER (The New Step)
+# This opens Port 3333. 'true' means "Wait for GDB to connect before starting the CPU".
+machine StartGdbServer 3333 true
+
+# 8. Set PC
+cpu PC 0x00000000
+
+# Note: We removed 'start' because we want GDB to control when it starts.
